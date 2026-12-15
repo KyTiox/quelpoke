@@ -1,0 +1,8 @@
+# binaires Go
+quelpoke
+*.exe
+# clés et secrets : ne jamais commit
+*_id_rsa
+*.json.key
+sa-key*.json
+.env

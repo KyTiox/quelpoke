@@ -1,0 +1,10 @@
+.git
+.github
+*.md
+Dockerfile
+.dockerignore
+quelpoke
+*.exe
+*_id_rsa
+*.json
+.env

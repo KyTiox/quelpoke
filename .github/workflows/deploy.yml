@@ -17,7 +17,7 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v3
 
       - run: gcloud auth configure-docker $REGISTRY --quiet
-      - run: docker build --build-arg VERSION=${{ github.sha }} -t $IMAGE .
+      - run: docker build -t $IMAGE .
       - run: docker push $IMAGE
 
       - name: Deploy on VM
@@ -28,4 +28,4 @@ jobs:
             --zone ${{ secrets.GCP_VM_ZONE }} --quiet --command "
             echo $TOKEN | sudo docker login -u oauth2accesstoken --password-stdin $REGISTRY &&
             sudo docker rm -f quelpoke;
-            sudo docker run -d --name quelpoke --restart always -p 80:8080 $IMAGE"
+            sudo docker run -d --name quelpoke --restart always -e VERSION=${{ github.sha }} -p 80:8080 $IMAGE"

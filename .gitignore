@@ -6,3 +6,4 @@ quelpoke
 *.json.key
 sa-key*.json
 .env
+*-ci-key.json

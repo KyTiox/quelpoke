@@ -20,12 +20,12 @@ jobs:
       - run: docker build -t $IMAGE .
       - run: docker push $IMAGE
 
-      - name: Deploy on VM
+      - uses: google-github-actions/get-gke-credentials@v3
+        with:
+          cluster_name: quelpoke-cluster
+          location: europe-west9
+      - name: Deploy on Kubernetes
         run: |
-          TOKEN=$(gcloud auth print-access-token)
-          echo "::add-mask::$TOKEN"
-          gcloud compute ssh ${{ secrets.GCP_VM_USER }}@${{ secrets.GCP_VM_NAME }} \
-            --zone ${{ secrets.GCP_VM_ZONE }} --quiet --command "
-            echo $TOKEN | sudo docker login -u oauth2accesstoken --password-stdin $REGISTRY &&
-            sudo docker rm -f quelpoke;
-            sudo docker run -d --name quelpoke --restart always -e VERSION=${{ github.sha }} -p 80:8080 $IMAGE"
+          sed -i "s|quelpoke:v1|quelpoke:$GITHUB_SHA|; s|value: v1|value: \"$GITHUB_SHA\"|" k8s.yaml
+          kubectl apply -f k8s.yaml
+          kubectl rollout status deployment/quelpoke -n bob --timeout=5m

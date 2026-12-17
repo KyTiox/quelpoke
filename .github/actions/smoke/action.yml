@@ -1,0 +1,15 @@
+name: smoke test
+description: Fails if the page does not answer with the expected version
+inputs:
+  url:
+    description: Page to test
+    required: true
+  version:
+    description: Text expected in the page
+    required: true
+runs:
+  using: docker
+  image: Dockerfile
+  args:
+    - ${{ inputs.url }}
+    - ${{ inputs.version }}

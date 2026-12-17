@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
 
+concurrency: deploy
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -11,13 +13,20 @@ jobs:
       IMAGE: ${{ vars.ARTIFACT_LOCATION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.ARTIFACT_REPO_ID }}/quelpoke
     steps:
       - uses: actions/checkout@v7
+      - run: docker build -t $IMAGE:$GITHUB_SHA .
+      - name: Scan image
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: ${{ env.IMAGE }}:${{ github.sha }}
+          severity-cutoff: critical
+          only-fixed: true
+          output-format: table
+
       - uses: google-github-actions/auth@v3
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
       - uses: google-github-actions/setup-gcloud@v3
-
       - run: gcloud auth configure-docker $REGISTRY --quiet
-      - run: docker build -t $IMAGE:$GITHUB_SHA .
       - run: docker push $IMAGE:$GITHUB_SHA
 
       - uses: google-github-actions/get-gke-credentials@v3
@@ -29,5 +38,10 @@ jobs:
           version: v4.3.3
       - name: Deploy with Helm
         run: |
-          helm upgrade --install quelpoke ./quelpoke-chart -n kenjy --set-string image=$IMAGE,version=$GITHUB_SHA
+          helm upgrade --install quelpoke ./quelpoke-chart -n kenjy --force-conflicts --set-string image=$IMAGE,version=$GITHUB_SHA
           kubectl rollout status deployment/quelpoke -n kenjy --timeout=5m
+      - name: Smoke test
+        uses: ./.github/actions/smoke
+        with:
+          url: https://quelpoke.copy-paste.pro/kenjy
+          version: ${{ github.sha }}

@@ -13,6 +13,11 @@ data:
     - job_name: quelpoke
       static_configs:
       - targets: ["quelpoke:8080"]
+    - job_name: kuma
+      basic_auth:
+        password_file: /etc/kuma-api/key
+      static_configs:
+      - targets: ["kuma:3001"]
   alerts.yml: |
     groups:
     - name: quelpoke
@@ -22,6 +27,8 @@ data:
         for: 1m
       - alert: QuelpokeErrors
         expr: increase(quelpoke_errors_total[5m]) > 0
+      - alert: PageDown
+        expr: monitor_status == 0
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -48,10 +55,15 @@ spec:
         volumeMounts:
         - name: config
           mountPath: /etc/prometheus
+        - name: kuma-api
+          mountPath: /etc/kuma-api
       volumes:
       - name: config
         configMap:
           name: prometheus
+      - name: kuma-api
+        secret:
+          secretName: kuma-api
 ---
 apiVersion: v1
 kind: Service

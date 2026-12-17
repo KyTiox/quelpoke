@@ -18,6 +18,8 @@ spec:
         env:
         - name: VERSION
           value: {{ .Values.version | quote }}
+        - name: LOKI_URL
+          value: http://loki:3100
         ports:
         - containerPort: 8080
 ---

@@ -11,6 +11,10 @@ data:
       type: prometheus
       url: http://prometheus:9090
       isDefault: true
+    - name: Loki
+      uid: loki
+      type: loki
+      url: http://loki:3100
   provider.yaml: |
     apiVersion: 1
     providers:
@@ -20,20 +24,43 @@ data:
   quelpoke.json: |
     {
       "uid": "quelpoke", "title": "Quelpoke", "refresh": "10s", "schemaVersion": 39,
-      "time": {"from": "now-30m", "to": "now"},
+      "time": {"from": "now-15m", "to": "now"},
       "panels": [
-        {"id": 1, "type": "stat", "title": "En ligne (1 = oui)", "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
-         "datasource": {"type": "prometheus", "uid": "prometheus"},
+        {"id": 1, "type": "stat", "title": "Page publique", "gridPos": {"x": 0, "y": 0, "w": 8, "h": 5}, "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+         "fieldConfig": {"defaults": {"mappings": [{"type": "value", "options": {"0": {"text": "EN PANNE", "color": "red"}, "1": {"text": "EN LIGNE", "color": "green"}, "2": {"text": "A VERIFIER", "color": "orange"}}}]}, "overrides": []},
+         "targets": [{"refId": "A", "expr": "monitor_status"}]},
+        {"id": 2, "type": "stat", "title": "Application", "gridPos": {"x": 8, "y": 0, "w": 8, "h": 5}, "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+         "fieldConfig": {"defaults": {"mappings": [{"type": "value", "options": {"0": {"text": "EN PANNE", "color": "red"}, "1": {"text": "EN LIGNE", "color": "green"}, "2": {"text": "A VERIFIER", "color": "orange"}}}]}, "overrides": []},
          "targets": [{"refId": "A", "expr": "up{job=\"quelpoke\"}"}]},
-        {"id": 2, "type": "timeseries", "title": "Requetes par minute", "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
-         "datasource": {"type": "prometheus", "uid": "prometheus"},
-         "targets": [{"refId": "A", "expr": "rate(quelpoke_requests_total[5m]) * 60"}]},
-        {"id": 3, "type": "timeseries", "title": "Erreurs sur 5 min", "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
-         "datasource": {"type": "prometheus", "uid": "prometheus"},
-         "targets": [{"refId": "A", "expr": "increase(quelpoke_errors_total[5m])"}]},
-        {"id": 4, "type": "timeseries", "title": "Temps de reponse moyen (s)", "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
-         "datasource": {"type": "prometheus", "uid": "prometheus"},
-         "targets": [{"refId": "A", "expr": "rate(quelpoke_seconds_total[5m]) / rate(quelpoke_requests_total[5m])"}]}
+        {"id": 3, "type": "stat", "title": "Alertes en cours", "gridPos": {"x": 16, "y": 0, "w": 8, "h": 5}, "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+         "fieldConfig": {"defaults": {"mappings": [{"type": "value", "options": {"0": {"text": "AUCUNE"}}}], "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}, "overrides": []},
+         "targets": [{"refId": "A", "expr": "count(ALERTS{alertstate=\"firing\"}) or vector(0)"}]},
+        {"id": 4, "type": "timeseries", "title": "Requetes par minute", "gridPos": {"x": 0, "y": 5, "w": 12, "h": 8}, "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "options": {"legend": {"showLegend": false}},
+         "fieldConfig": {"defaults": {"unit": "short", "min": 0, "color": {"mode": "fixed", "fixedColor": "blue"},
+           "custom": {"lineWidth": 2, "fillOpacity": 25, "gradientMode": "opacity", "lineInterpolation": "smooth", "showPoints": "never"}}, "overrides": []},
+         "targets": [{"refId": "A", "expr": "rate(quelpoke_requests_total[5m]) * 60", "legendFormat": "requetes"}]},
+        {"id": 5, "type": "timeseries", "title": "Erreurs sur 5 min", "gridPos": {"x": 12, "y": 5, "w": 12, "h": 8}, "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "options": {"legend": {"showLegend": false}},
+         "fieldConfig": {"defaults": {"unit": "short", "min": 0, "color": {"mode": "fixed", "fixedColor": "red"},
+           "custom": {"lineWidth": 2, "fillOpacity": 25, "gradientMode": "opacity", "lineInterpolation": "smooth", "showPoints": "never"}}, "overrides": []},
+         "targets": [{"refId": "A", "expr": "increase(quelpoke_errors_total[5m])", "legendFormat": "erreurs"}]},
+        {"id": 6, "type": "timeseries", "title": "Temps de reponse de l'appli", "gridPos": {"x": 0, "y": 13, "w": 12, "h": 8}, "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "options": {"legend": {"showLegend": false}},
+         "fieldConfig": {"defaults": {"unit": "s", "min": 0, "color": {"mode": "fixed", "fixedColor": "purple"},
+           "custom": {"lineWidth": 2, "fillOpacity": 25, "gradientMode": "opacity", "lineInterpolation": "smooth", "showPoints": "never"}}, "overrides": []},
+         "targets": [{"refId": "A", "expr": "rate(quelpoke_seconds_total[5m]) / rate(quelpoke_requests_total[5m])", "legendFormat": "appli"}]},
+        {"id": 7, "type": "timeseries", "title": "Temps de reponse vu de l'exterieur", "gridPos": {"x": 12, "y": 13, "w": 12, "h": 8}, "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "options": {"legend": {"showLegend": false}},
+         "fieldConfig": {"defaults": {"unit": "ms", "min": 0, "color": {"mode": "fixed", "fixedColor": "orange"},
+           "custom": {"lineWidth": 2, "fillOpacity": 25, "gradientMode": "opacity", "lineInterpolation": "smooth", "showPoints": "never"}}, "overrides": []},
+         "targets": [{"refId": "A", "expr": "monitor_response_time", "legendFormat": "kuma"}]},
+        {"id": 8, "type": "logs", "title": "Logs de l'appli", "gridPos": {"x": 0, "y": 21, "w": 24, "h": 10}, "datasource": {"type": "loki", "uid": "loki"},
+         "options": {"showTime": true, "wrapLogMessage": true, "sortOrder": "Descending"},
+         "targets": [{"refId": "A", "expr": "{app=\"quelpoke\"} !~ \"for name: $\""}]}
       ]
     }
 ---

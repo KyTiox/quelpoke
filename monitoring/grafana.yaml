@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana
+data:
+  datasource.yaml: |
+    apiVersion: 1
+    datasources:
+    - name: Prometheus
+      uid: prometheus
+      type: prometheus
+      url: http://prometheus:9090
+      isDefault: true
+  provider.yaml: |
+    apiVersion: 1
+    providers:
+    - name: quelpoke
+      options:
+        path: /etc/grafana/provisioning/dashboards
+  quelpoke.json: |
+    {
+      "uid": "quelpoke", "title": "Quelpoke", "refresh": "10s", "schemaVersion": 39,
+      "time": {"from": "now-30m", "to": "now"},
+      "panels": [
+        {"id": 1, "type": "stat", "title": "En ligne (1 = oui)", "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8},
+         "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "targets": [{"refId": "A", "expr": "up{job=\"quelpoke\"}"}]},
+        {"id": 2, "type": "timeseries", "title": "Requetes par minute", "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8},
+         "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "targets": [{"refId": "A", "expr": "rate(quelpoke_requests_total[5m]) * 60"}]},
+        {"id": 3, "type": "timeseries", "title": "Erreurs sur 5 min", "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8},
+         "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "targets": [{"refId": "A", "expr": "increase(quelpoke_errors_total[5m])"}]},
+        {"id": 4, "type": "timeseries", "title": "Temps de reponse moyen (s)", "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8},
+         "datasource": {"type": "prometheus", "uid": "prometheus"},
+         "targets": [{"refId": "A", "expr": "rate(quelpoke_seconds_total[5m]) / rate(quelpoke_requests_total[5m])"}]}
+      ]
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+spec:
+  selector:
+    matchLabels:
+      app: grafana
+  template:
+    metadata:
+      labels:
+        app: grafana
+    spec:
+      containers:
+      - name: grafana
+        image: grafana/grafana:13.3.3
+        ports:
+        - containerPort: 3000
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+        volumeMounts:
+        - name: config
+          mountPath: /etc/grafana/provisioning
+      volumes:
+      - name: config
+        configMap:
+          name: grafana
+          items:
+          - key: datasource.yaml
+            path: datasources/datasource.yaml
+          - key: provider.yaml
+            path: dashboards/provider.yaml
+          - key: quelpoke.json
+            path: dashboards/quelpoke.json
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+spec:
+  selector:
+    app: grafana
+  ports:
+  - port: 3000

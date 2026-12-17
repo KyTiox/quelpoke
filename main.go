@@ -39,7 +39,8 @@ func main() {
 	log.Printf("starting quelpoke app on http://%s", listen)
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /", index)
+	mux.HandleFunc("GET /", measure(index))
+	mux.HandleFunc("GET /metrics", metrics)
 	if err := http.ListenAndServe(listen, mux); err != nil {
 		log.Fatal("failed to listen and serve:", err)
 	}

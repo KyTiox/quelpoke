@@ -1,4 +1,4 @@
 image: europe-west1-docker.pkg.dev/cs-poc-hpzdycpiqjyvinhrczvlwcn/quelpoke-bob/quelpoke
 version: v1
 replicas: 1
-path: /bob
+path: /kenjy

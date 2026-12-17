@@ -29,5 +29,5 @@ jobs:
           version: v4.3.3
       - name: Deploy with Helm
         run: |
-          helm upgrade --install quelpoke ./quelpoke-chart -n bob --set-string image=$IMAGE,version=$GITHUB_SHA
-          kubectl rollout status deployment/quelpoke -n bob --timeout=5m
+          helm upgrade --install quelpoke ./quelpoke-chart -n kenjy --set-string image=$IMAGE,version=$GITHUB_SHA
+          kubectl rollout status deployment/quelpoke -n kenjy --timeout=5m

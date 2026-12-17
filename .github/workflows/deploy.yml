@@ -8,7 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       REGISTRY: ${{ vars.ARTIFACT_LOCATION }}-docker.pkg.dev
-      IMAGE: ${{ vars.ARTIFACT_LOCATION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.ARTIFACT_REPO_ID }}/quelpoke:${{ github.sha }}
+      IMAGE: ${{ vars.ARTIFACT_LOCATION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.ARTIFACT_REPO_ID }}/quelpoke
     steps:
       - uses: actions/checkout@v7
       - uses: google-github-actions/auth@v3
@@ -17,15 +17,17 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v3
 
       - run: gcloud auth configure-docker $REGISTRY --quiet
-      - run: docker build -t $IMAGE .
-      - run: docker push $IMAGE
+      - run: docker build -t $IMAGE:$GITHUB_SHA .
+      - run: docker push $IMAGE:$GITHUB_SHA
 
       - uses: google-github-actions/get-gke-credentials@v3
         with:
           cluster_name: quelpoke-cluster
           location: europe-west9
-      - name: Deploy on Kubernetes
+      - uses: azure/setup-helm@v5
+        with:
+          version: v4.3.3
+      - name: Deploy with Helm
         run: |
-          sed -i "s|quelpoke:v1|quelpoke:$GITHUB_SHA|; s|value: v1|value: \"$GITHUB_SHA\"|" k8s.yaml
-          kubectl apply -f k8s.yaml
+          helm upgrade --install quelpoke ./quelpoke-chart -n bob --set-string image=$IMAGE,version=$GITHUB_SHA
           kubectl rollout status deployment/quelpoke -n bob --timeout=5m

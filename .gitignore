@@ -7,3 +7,4 @@ quelpoke
 sa-key*.json
 .env
 *-ci-key.json
+*.tgz

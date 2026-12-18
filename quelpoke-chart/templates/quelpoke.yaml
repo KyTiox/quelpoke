@@ -5,6 +5,7 @@ metadata:
 spec:
   replicas: {{ .Values.replicas }}
   strategy:
+    type: RollingUpdate
     rollingUpdate:
       maxSurge: 1
       maxUnavailable: 0

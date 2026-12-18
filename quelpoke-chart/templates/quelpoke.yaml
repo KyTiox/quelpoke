@@ -57,6 +57,8 @@ kind: HTTPRoute
 metadata:
   name: quelpoke
 spec:
+  hostnames:
+  - quelpoke.copy-paste.pro
   parentRefs:
   - kind: Gateway
     name: external-http-gateway
